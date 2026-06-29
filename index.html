@@ -1,0 +1,1193 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SOMOS G.E.N.I.O.S. · Diagnóstico Web App</title>
+  <meta name="description" content="Web app del Diagnóstico G.E.N.I.O.S. basado en el Excel original: respuestas, puntaje, perfil, radar y plan de 6 semanas." />
+  <style>
+    :root {
+      --bg: #f4f1eb;
+      --panel: #ffffff;
+      --panel-2: #fbfaf7;
+      --ink: #172033;
+      --muted: #687086;
+      --line: #e3ded4;
+      --primary: #1c335c;
+      --primary-2: #25477f;
+      --accent: #b88a3b;
+      --accent-2: #f0ddba;
+      --success: #22715c;
+      --danger: #a84538;
+      --shadow: 0 18px 50px rgba(28, 51, 92, .12);
+      --radius: 22px;
+      --radius-sm: 14px;
+      --max: 1240px;
+      font-synthesis-weight: none;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(184,138,59,.16), transparent 36rem),
+        linear-gradient(180deg, #f7f4ee 0%, var(--bg) 48%, #efe9df 100%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      line-height: 1.55;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    a { color: inherit; }
+
+    .shell { width: min(var(--max), calc(100% - 32px)); margin: 0 auto; }
+
+    .hero {
+      padding: 44px 0 26px;
+    }
+
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(28,51,92,.13);
+      border-radius: 32px;
+      background:
+        linear-gradient(135deg, rgba(28,51,92,.96), rgba(24,39,66,.94)),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M0 60h120M60 0v120' stroke='rgba(255,255,255,.12)'/%3E%3C/svg%3E");
+      color: white;
+      padding: clamp(28px, 5vw, 58px);
+      box-shadow: var(--shadow);
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      inset: auto -120px -180px auto;
+      width: 430px;
+      height: 430px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(184,138,59,.58), rgba(184,138,59,0) 67%);
+      pointer-events: none;
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 16px;
+      color: #ecd9b7;
+      font-size: .82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .14em;
+    }
+
+    .dot { width: 9px; height: 9px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 0 6px rgba(184,138,59,.2); }
+
+    h1 {
+      max-width: 950px;
+      margin: 0;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: clamp(2.25rem, 6vw, 5rem);
+      line-height: .95;
+      letter-spacing: -.045em;
+    }
+
+    .hero p {
+      max-width: 780px;
+      margin: 22px 0 0;
+      font-size: clamp(1rem, 1.8vw, 1.22rem);
+      color: rgba(255,255,255,.82);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 28px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+      text-decoration: none;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: #16120b; box-shadow: 0 10px 25px rgba(184,138,59,.26); }
+    .btn-dark { background: var(--primary); color: white; }
+    .btn-soft { background: rgba(255,255,255,.12); color: white; border: 1px solid rgba(255,255,255,.19); }
+    .btn-outline { background: transparent; color: var(--primary); border: 1px solid rgba(28,51,92,.22); }
+    .btn-danger { background: #fff0ed; color: var(--danger); border: 1px solid rgba(168,69,56,.24); }
+
+    .tabs-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(244,241,235,.86);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(28,51,92,.09);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow: auto;
+      padding: 10px 0;
+      scrollbar-width: thin;
+    }
+
+    .tab {
+      border: 1px solid rgba(28,51,92,.13);
+      background: rgba(255,255,255,.75);
+      border-radius: 999px;
+      color: var(--ink);
+      padding: 10px 14px;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: .92rem;
+      white-space: nowrap;
+    }
+    .tab:hover { background: white; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 22px;
+      align-items: start;
+      padding: 26px 0 56px;
+    }
+
+    .main { display: grid; gap: 22px; }
+    .sidebar { position: sticky; top: 72px; display: grid; gap: 16px; }
+
+    .card {
+      background: rgba(255,255,255,.92);
+      border: 1px solid rgba(28,51,92,.11);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 36px rgba(28,51,92,.08);
+      overflow: hidden;
+    }
+
+    .card-pad { padding: clamp(18px, 3vw, 28px); }
+
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    h2, h3, h4 { margin: 0; line-height: 1.13; color: var(--ink); }
+    h2 {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: clamp(1.6rem, 3vw, 2.35rem);
+      letter-spacing: -.03em;
+    }
+    h3 { font-size: 1.05rem; letter-spacing: -.01em; }
+
+    .small { color: var(--muted); font-size: .93rem; }
+    .eyebrow { color: var(--accent); text-transform: uppercase; letter-spacing: .12em; font-size: .75rem; font-weight: 900; }
+
+    .intro-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .mini-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel-2);
+      padding: 16px;
+    }
+    .mini-card strong { display: block; margin-bottom: 6px; }
+
+    .progress-wrap {
+      display: grid;
+      gap: 10px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 99px;
+      overflow: hidden;
+      background: #ece6db;
+      border: 1px solid rgba(28,51,92,.08);
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--accent), #d5b675);
+      transition: width .25s ease;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      min-height: 86px;
+    }
+    .kpi span { display: block; color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 900; }
+    .kpi b { display: block; margin-top: 6px; font-size: 1.35rem; letter-spacing: -.03em; }
+    .kpi small { display: block; color: var(--muted); margin-top: 2px; }
+
+    .dimension {
+      border-top: 1px solid var(--line);
+      padding-top: 22px;
+      margin-top: 22px;
+    }
+    .dimension:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+
+    .dimension-header {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .letter {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color: white;
+      font-weight: 950;
+      font-size: 1.25rem;
+      box-shadow: 0 10px 22px rgba(28,51,92,.18);
+    }
+    .subtotal {
+      background: #f4ead8;
+      color: #4b3412;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-weight: 900;
+      white-space: nowrap;
+      border: 1px solid rgba(184,138,59,.25);
+    }
+
+    .question-list { display: grid; gap: 12px; }
+    .question {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 18px;
+      padding: 15px;
+      display: grid;
+      gap: 12px;
+    }
+    .question p { margin: 0; }
+
+    .scale {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .scale input { position: absolute; opacity: 0; pointer-events: none; }
+    .scale label {
+      cursor: pointer;
+      user-select: none;
+      display: grid;
+      place-items: center;
+      height: 42px;
+      border: 1px solid rgba(28,51,92,.14);
+      border-radius: 13px;
+      background: #faf8f3;
+      font-weight: 900;
+      color: var(--primary);
+      transition: all .15s ease;
+    }
+    .scale label:hover { background: #f3ead9; transform: translateY(-1px); }
+    .scale input:checked + label {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+      box-shadow: 0 8px 18px rgba(28,51,92,.18);
+    }
+
+    .scale-help {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
+      font-size: .78rem;
+      line-height: 1.2;
+    }
+
+    .result-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 18px 18px 0;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-size: .78rem;
+      font-weight: 900;
+      background: #eef2f8;
+      color: var(--primary);
+      border: 1px solid rgba(28,51,92,.10);
+      white-space: nowrap;
+    }
+
+    .quote {
+      border-left: 4px solid var(--accent);
+      background: #fbf6ed;
+      padding: 14px 15px;
+      border-radius: 0 14px 14px 0;
+      margin-top: 14px;
+      color: #3e2d14;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 1.05rem;
+    }
+
+    .split-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .info-box {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      background: var(--panel-2);
+    }
+    .info-box span { color: var(--muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 900; }
+    .info-box b { display: block; margin-top: 5px; }
+    .info-box p { margin: 7px 0 0; color: var(--muted); font-size: .9rem; }
+
+    .radar-wrap {
+      display: grid;
+      place-items: center;
+      padding: 10px 8px 0;
+    }
+    #radarSvg { width: 100%; max-width: 330px; height: auto; overflow: visible; }
+    .radar-axis { stroke: rgba(28,51,92,.18); stroke-width: 1; }
+    .radar-grid { fill: none; stroke: rgba(28,51,92,.13); stroke-width: 1; }
+    .radar-shape { fill: rgba(184,138,59,.33); stroke: var(--accent); stroke-width: 2.5; }
+    .radar-dot { fill: var(--primary); stroke: white; stroke-width: 2; }
+    .radar-label { fill: var(--ink); font-size: 12px; font-weight: 900; text-anchor: middle; dominant-baseline: central; }
+
+    .bars { display: grid; gap: 10px; margin-top: 12px; }
+    .bar-row { display: grid; grid-template-columns: 36px 1fr 44px; gap: 10px; align-items: center; }
+    .bar-row strong { color: var(--primary); }
+    .bar-rail { height: 10px; border-radius: 99px; background: #eee8dd; overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 99px; transition: width .25s ease; }
+    .bar-row small { color: var(--muted); text-align: right; }
+
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .week-card {
+      position: relative;
+      border: 1px solid var(--line);
+      background: white;
+      border-radius: 18px;
+      padding: 16px;
+      display: grid;
+      gap: 11px;
+    }
+    .week-card.done { background: #f1f7f4; border-color: rgba(34,113,92,.22); }
+    .week-card h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .week-card input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--success);
+      cursor: pointer;
+    }
+    .week-card p { margin: 0; color: var(--muted); }
+    .week-card p strong { color: var(--ink); }
+
+    .actions-list { display: grid; gap: 10px; margin-top: 16px; }
+    .action-item {
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 10px;
+      align-items: start;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: white;
+      padding: 13px;
+    }
+    .action-num {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--primary);
+      color: white;
+      font-weight: 900;
+    }
+
+    .footer {
+      padding: 28px 0 42px;
+      color: var(--muted);
+      border-top: 1px solid rgba(28,51,92,.1);
+      text-align: center;
+      font-size: .92rem;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 100;
+      background: var(--primary);
+      color: white;
+      padding: 12px 14px;
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      transform: translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all .2s ease;
+      max-width: 320px;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    .print-report { display: none; }
+
+    @media (max-width: 1040px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sidebar .card:first-child { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 22px, var(--max)); }
+      .hero { padding-top: 18px; }
+      .hero-card { border-radius: 24px; }
+      .intro-grid, .plan-grid, .sidebar, .split-two, .kpi-grid { grid-template-columns: 1fr; }
+      .dimension-header { grid-template-columns: auto 1fr; }
+      .subtotal { grid-column: 1 / -1; justify-self: start; }
+      .scale { gap: 6px; }
+      .scale label { height: 40px; border-radius: 11px; }
+    }
+
+    @media print {
+      body { background: white; color: black; }
+      .hero, .tabs-wrap, #diagnostico, #plan, #mejorar, .sidebar, .footer, .toast { display: none !important; }
+      .layout { display: block; padding: 0; }
+      .main { display: block; }
+      .print-report { display: block; padding: 32px; }
+      .print-report h1 { color: black; font-size: 34px; letter-spacing: -.02em; }
+      .print-report .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="shell">
+      <div class="hero-card">
+        <div class="kicker"><span class="dot"></span> Diagnóstico web app</div>
+        <h1>SOMOS G · E · N · I · O · S</h1>
+        <p>Tu reputación profesional, medida. Responde según lo que realmente haces, no lo que crees que deberías. La app calcula tu avance, nivel, foco, perfil sugerido y plan de 6 semanas.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#diagnostico">Comenzar diagnóstico</a>
+          <button class="btn btn-soft" id="btnScrollResults" type="button">Ver resultado en vivo</button>
+          <button class="btn btn-soft" id="btnResetTop" type="button">Reiniciar</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs-wrap" aria-label="Navegación principal">
+    <div class="shell tabs">
+      <a class="tab" href="#diagnostico">Diagnóstico</a>
+      <a class="tab" href="#resultado">Resultado</a>
+      <a class="tab" href="#plan">Plan 6 semanas</a>
+      <a class="tab" href="#mejorar">Letra de entrada</a>
+    </div>
+  </nav>
+
+  <div class="shell layout">
+    <main class="main">
+      <section class="card card-pad" id="intro">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Escala de respuesta</div>
+            <h2>Responde las 24 afirmaciones</h2>
+          </div>
+        </div>
+        <p class="small">Escala: <strong>1 = casi nunca</strong> · <strong>2 = pocas veces</strong> · <strong>3 = algunas veces</strong> · <strong>4 = frecuentemente</strong> · <strong>5 = siempre o casi siempre</strong>. Tus respuestas quedan guardadas solo en este navegador.</p>
+        <div class="intro-grid">
+          <div class="mini-card"><strong>1. Mide conducta real</strong><span class="small">No mide intención ni potencial. Mide evidencia observable.</span></div>
+          <div class="mini-card"><strong>2. Detecta tu foco</strong><span class="small">La letra más baja se convierte en tu punto de entrada.</span></div>
+          <div class="mini-card"><strong>3. Activa un plan</strong><span class="small">La app convierte el diagnóstico en acciones semanales.</span></div>
+        </div>
+      </section>
+
+      <section class="card card-pad" id="diagnostico">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Diagnóstico G.E.N.I.O.S.</div>
+            <h2>Completa tu medición</h2>
+          </div>
+          <button class="btn btn-danger" id="btnReset" type="button">Reiniciar</button>
+        </div>
+        <div class="progress-wrap" aria-live="polite">
+          <div class="small"><strong id="answeredText">0 de 24 respondidas</strong> · el resultado completo aparece al responder todo.</div>
+          <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+        </div>
+        <div id="questionContainer"></div>
+      </section>
+
+      <section class="card card-pad" id="plan">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Plan de 6 semanas</div>
+            <h2>Una letra por semana</h2>
+            <p class="small" id="planIntro">Completa el diagnóstico para personalizar tu plan.</p>
+          </div>
+        </div>
+        <div class="plan-grid" id="planGrid"></div>
+      </section>
+
+      <section class="card card-pad" id="mejorar">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Cómo mejorar</div>
+            <h2>Tu letra de entrada</h2>
+            <p class="small" id="entryIntro">Completa el diagnóstico para ver consejos para tu letra de entrada.</p>
+          </div>
+        </div>
+        <div class="actions-list" id="entryActions"></div>
+      </section>
+
+      <section class="print-report" id="printReport"></section>
+    </main>
+
+    <aside class="sidebar" id="resultado">
+      <section class="card" aria-live="polite">
+        <div class="result-title">
+          <div>
+            <div class="eyebrow">Tu avance en vivo</div>
+            <h3>Resultado</h3>
+          </div>
+          <span class="pill" id="statusPill">0/24</span>
+        </div>
+        <div class="card-pad">
+          <div class="kpi-grid">
+            <div class="kpi"><span>Respondidas</span><b id="kpiAnswered">0</b><small>de 24</small></div>
+            <div class="kpi"><span>Puntaje</span><b id="kpiScore">0</b><small>máx. 120</small></div>
+            <div class="kpi"><span>Nivel</span><b id="kpiLevel">—</b><small id="kpiLevelName">Completa</small></div>
+          </div>
+          <div class="quote" id="levelQuote">Completa las 24 respuestas para ver tu diagnóstico.</div>
+          <div class="split-two" style="margin-top:14px;">
+            <div class="info-box"><span>Tu fortaleza</span><b id="strengthText">—</b><p>Letra con mayor promedio.</p></div>
+            <div class="info-box"><span>Tu foco</span><b id="focusText">—</b><p>Letra de entrada.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card card-pad">
+        <div class="section-head" style="margin-bottom:8px;">
+          <div>
+            <div class="eyebrow">Hexágono</div>
+            <h3>Mapa G.E.N.I.O.S.</h3>
+          </div>
+        </div>
+        <div class="radar-wrap"><svg id="radarSvg" viewBox="0 0 320 320" role="img" aria-label="Radar del diagnóstico"></svg></div>
+        <div class="bars" id="bars"></div>
+      </section>
+
+      <section class="card card-pad">
+        <div class="eyebrow">Tu siguiente paso</div>
+        <h3>Riesgo, prioridad y pregunta</h3>
+        <div class="info-box" style="margin-top:12px;"><span>Riesgo</span><p id="riskText">Completa el diagnóstico para ver tu riesgo.</p></div>
+        <div class="info-box" style="margin-top:10px;"><span>Prioridad</span><p id="priorityText">Completa el diagnóstico para ver tu prioridad.</p></div>
+        <div class="info-box" style="margin-top:10px;"><span>Pregunta de avance</span><p id="questionText">Completa el diagnóstico para ver tu pregunta.</p></div>
+      </section>
+
+      <section class="card card-pad">
+        <div class="eyebrow">Paso 4</div>
+        <h3>Tu perfil G.E.N.I.O.S.</h3>
+        <div class="info-box" style="margin-top:12px;"><span>Perfil sugerido</span><b id="profileName">Completa el diagnóstico</b><p id="profileBody">El libro invita a elegir el perfil que mejor te describa hoy: esto es una sugerencia automática a partir de tus seis promedios, no una etiqueta fija.</p></div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
+          <button class="btn btn-outline" id="btnCopy" type="button">Copiar resumen</button>
+          <button class="btn btn-outline" id="btnDownload" type="button">Descargar reporte</button>
+          <button class="btn btn-dark" id="btnPrint" type="button">Imprimir</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="footer">
+    <div class="shell">Basado en el sistema del libro «Somos Genios», de Kevin Lück. App generada desde el Excel adjunto.</div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = 'somos_genios_webapp_v1';
+    const PLAN_KEY = 'somos_genios_plan_v1';
+
+    const dimensions = [
+      {
+        letter: 'G', name: 'Generar valor', etiqueta: 'VALOR',
+        plan: 'Abre cada entrega definiendo qué decisión habilita en quien la recibe. Pasa de informar a entregar algo accionable.',
+        questions: [
+          'Antes de comenzar un entregable, me pregunto qué decisión, solución o avance debe producir.',
+          'Conecto mis tareas con el objetivo final del equipo, no solamente con la instrucción que recibí.',
+          'Transformo información o actividad en una recomendación o siguiente paso concreto.',
+          'Puedo explicar qué cambió para otros gracias a mi trabajo.'
+        ],
+        actions: [
+          'Identifica al receptor. En cada entrega escribe en una línea quién la usará y qué decisión necesita tomar. Antes de enviar pregúntate: ¿esto le permite decidir, o solo le da datos?',
+          'De información a recomendación. En al menos tres entregas agrega tu postura: «recomiendo X porque Y». No entregues opciones sueltas sin tu criterio.',
+          'Mide impacto, no horas. Al cerrar la semana anota qué cambió gracias a tu trabajo: una decisión, un ahorro, un riesgo evitado; no cuántas tareas hiciste.',
+          'Anticipa la próxima necesidad. Entrega algo que nadie pidió pero que el negocio va a necesitar. Empieza a construir tu sello.'
+        ]
+      },
+      {
+        letter: 'E', name: 'Escuchar para entender', etiqueta: 'ESCUCHAR',
+        plan: 'Practica el silencio de tres segundos y verifica lo que entendiste antes de opinar. Escucha el problema, no solo las palabras.',
+        questions: [
+          'Espero antes de responder, incluso cuando creo haber comprendido lo que la otra persona quiere decir.',
+          'Intento identificar la intención y las preocupaciones que existen detrás de las palabras.',
+          'Hago preguntas antes de proponer una solución.',
+          'Después de una conversación importante, puedo resumir con claridad lo que la otra persona necesitaba realmente.'
+        ],
+        actions: [
+          'El silencio de tres segundos. Antes de responder en reuniones, cuenta hasta tres. Deja que el otro termine de verdad.',
+          'Parafrasea antes de opinar. En cada conversación importante resume lo que entendiste: «si te entendí, lo clave es…» antes de dar tu solución.',
+          'Busca lo no dicho. En tres reuniones identifica qué quería decir el otro y no dijo, y pregúntalo.',
+          'Sal aprendiendo. Termina cada reunión anotando una cosa que no sabías al entrar.'
+        ]
+      },
+      {
+        letter: 'N', name: 'Nivel de involucramiento', etiqueta: 'INVOLUCRAMIENTO',
+        plan: 'Hazte cargo de algo que mejore el resultado aunque no sea tu función —proponiendo, no invadiendo—. Conéctalo con el objetivo final.',
+        questions: [
+          'Cuando detecto un problema que afecta el resultado, lo comunico aunque no corresponda directamente a mi función.',
+          'Propongo o doy un primer paso cuando identifico algo que puede mejorar el trabajo.',
+          'Me siento responsable de la calidad del resultado completo, no únicamente de la parte que me asignaron.',
+          'Durante las últimas cuatro semanas hice algo útil para el resultado sin esperar que alguien me lo pidiera.'
+        ],
+        actions: [
+          'Conecta con el objetivo. Para cada tarea escribe cómo se conecta con el resultado final del equipo, no solo con tu entregable.',
+          'Hazte cargo de un huérfano. Toma un problema «que no es de nadie» y que afecta el resultado. Propón una solución, sin invadir.',
+          'Habla cuando veas algo. En tres ocasiones di lo que detectaste útil, aunque te expongas o no te lo hayan pedido.',
+          'Dueño del resultado. Elige un proyecto y siéntete responsable del resultado completo, no solo de tu parte.'
+        ]
+      },
+      {
+        letter: 'I', name: 'Intención en el detalle', etiqueta: 'DETALLE',
+        plan: 'Antes de cerrar algo, anticipa las dudas que generará y cuídalo aunque nadie importante lo revise.',
+        questions: [
+          'Antes de entregar algo importante, reviso cómo será recibido y utilizado por la otra persona.',
+          'Anticipo las dudas, objeciones o preguntas que puede generar mi trabajo.',
+          'Reviso cifras, nombres, fechas, fuentes y versiones antes de una entrega importante.',
+          'Mis entregables importantes pueden comprenderse y utilizarse sin depender de explicaciones adicionales.'
+        ],
+        actions: [
+          'Que no necesite explicación. Antes de cerrar, revisa que tu trabajo se entienda y se use sin que tú tengas que explicarlo.',
+          'Anticipa las dudas. Antes de enviar, lista las preguntas que generará tu entrega y respóndelas de antemano.',
+          'La cara oculta de la cerca. Cuida lo que nadie importante revisará con el mismo estándar que lo visible.',
+          'Cuida cómo se recibe. Trabaja la forma en que llega tu trabajo: formato, claridad, orden; no solo que esté correcto.'
+        ]
+      },
+      {
+        letter: 'O', name: 'Obsesión por crecer', etiqueta: 'CRECER',
+        plan: 'Elige esta semana la tarea incómoda donde está el aprendizaje y pide feedback sobre lo que haces mal.',
+        questions: [
+          'Actualmente estoy desarrollando de manera activa una habilidad profesional concreta.',
+          'Dedico tiempo deliberado a practicar algo que todavía no domino.',
+          'Busco retroalimentación honesta sobre mis puntos ciegos, no solo confirmación de lo que hago bien.',
+          'Puedo identificar con precisión una capacidad en la que estoy quedando atrás respecto de las necesidades de mi entorno.'
+        ],
+        actions: [
+          'Una tarea incómoda. Elige algo que todavía no dominas y dedícale tiempo deliberado esta semana.',
+          'Feedback de lo malo. Pide a alguien feedback honesto sobre lo que haces mal, no confirmación de lo que haces bien.',
+          'Elige la opción difícil. Cuando dudes entre lo cómodo y lo que te hace crecer, elige lo segundo.',
+          'Nombra tu avance. Al cerrar el mes escribe algo concreto que aprendiste o mejoraste.'
+        ]
+      },
+      {
+        letter: 'S', name: 'Sostener la consistencia', etiqueta: 'CONSISTENCIA',
+        plan: 'Define tu mínimo no negociable y sostenlo en tu peor día. Eres tan confiable como tu peor día, no como tu mejor día.',
+        questions: [
+          'Mi estándar de trabajo no depende completamente de mi motivación o estado de ánimo.',
+          'Durante mis semanas más difíciles, sostengo al menos los compromisos mínimos que definí.',
+          'Las personas que trabajan conmigo saben qué pueden esperar de mí.',
+          'Si alguien revisara mis últimas cuatro semanas, encontraría un patrón confiable, no solamente algunos días extraordinarios.'
+        ],
+        actions: [
+          'Define tu mínimo. Escribe un mínimo no negociable semanal, visible y verificable.',
+          'Sostenlo en el día malo. Cúmplelo aunque estés cansado o desmotivado: el estándar no depende del ánimo.',
+          'Hazte predecible. Trabaja para que la gente sepa qué versión tuya va a encontrar.',
+          'Tu estándar, no su mirada. Mantén el nivel aunque nadie te observe; si fallas, repórtalo tú.'
+        ]
+      }
+    ];
+
+    const thresholds = [
+      { min: 0, num: 0, name: '—', desc: 'Responde las 24 afirmaciones (1 a 5) para ver tu resultado y tu hexágono.', phrase: '' },
+      { min: 24, num: 1, name: 'Operador', desc: 'Tu atención se concentra en ejecutar tareas inmediatas y todavía dependes demasiado de instrucciones.', phrase: 'Hoy soy Operador, y por eso tengo el mayor margen de crecimiento de todos.' },
+      { min: 44, num: 2, name: 'Cumplidor', desc: 'Respondes y entregas, pero aún existen pocas señales que te diferencien con claridad.', phrase: 'Soy Cumplidor camino a Confiable.' },
+      { min: 63, num: 3, name: 'Confiable', desc: 'Varias conductas ya aparecen con regularidad y las personas saben que pueden contar contigo, aunque uno o dos ejes todavía limitan tu impacto.', phrase: 'Soy Confiable trabajando para llegar a Impacto.' },
+      { min: 82, num: 4, name: 'Impacto', desc: 'Tu trabajo suele producir valor más allá de la tarea y las personas comienzan a buscarte por tu criterio.', phrase: 'Genero Impacto y ahora construyo mi sello.' },
+      { min: 102, num: 5, name: 'Genio', desc: 'Las seis conductas aparecen con alta frecuencia en tu autoevaluación, pero el puntaje no demuestra que los demás vivan la misma experiencia.', phrase: 'Soy un Genio sosteniendo el estándar que me trajo hasta aquí.' }
+    ];
+
+    const riskTable = {
+      1: { riesgo: 'quedar atado a la tarea.', prioridad: 'elegir una letra y practicar una conducta visible durante treinta días.', pregunta: '¿Qué puedo comenzar a hacer sin esperar una instrucción más detallada?' },
+      2: { riesgo: 'la invisibilidad profesional.', prioridad: 'convertir una fortaleza general en una contribución que otros puedan reconocer y describir.', pregunta: '¿Por qué problema específico quiero que las personas comiencen a buscarme?' },
+      3: { riesgo: 'instalarte en una reputación positiva que dejó de evolucionar.', prioridad: 'fortalecer tus letras más bajas y buscar evidencia externa de cambio.', pregunta: '¿Qué conducta me impide pasar de ser confiable a ser una elección evidente?' },
+      4: { riesgo: 'depender de momentos excepcionales.', prioridad: 'convertir tus fortalezas en un patrón sostenible y reconocible.', pregunta: '¿Qué debo sostener para que mi impacto deje de depender de la ocasión?' },
+      5: { riesgo: 'confundir autopercepción con reputación.', prioridad: 'contrastar el resultado y evitar que el reconocimiento reduzca tu estándar.', pregunta: '¿Qué evidencia tienen los demás para confirmar la puntuación que acabo de asignarme?' }
+    };
+
+    const profiles = {
+      1: { name: 'El Profesional Invisible', riesgo: 'asumir que la calidad hablará por sí sola.', entrada: 'E', pregunta: '¿Comprendo realmente qué necesita la persona que recibe mi trabajo?' },
+      2: { name: 'El Cumplidor Perfecto', riesgo: 'ser confiable, aunque intercambiable.', entrada: 'G', pregunta: '¿Qué problema quiero que las personas asocien con mi nombre?' },
+      3: { name: 'El Talento Impredecible', riesgo: 'que admiren tu potencial sin confiarte lo más importante.', entrada: 'S', pregunta: '¿Qué estándar mínimo debo sostener incluso durante una semana difícil?' },
+      4: { name: 'El Ocupado Invisible', riesgo: 'convertir actividad en invisibilidad.', entrada: 'G', pregunta: '¿Qué decisión, solución o avance habilita lo que estoy haciendo?' },
+      5: { name: 'El Especialista Desconectado', riesgo: 'crear una buena solución que el entorno no logra usar.', entrada: 'E', pregunta: '¿Estoy resolviendo el problema real o el que resulta más cómodo para mí?' },
+      6: { name: 'El Rescatista Agotado', riesgo: 'volverte indispensable para los problemas equivocados.', entrada: 'I o S', pregunta: '¿Estoy mejorando el resultado o evitando que otros asuman su responsabilidad?' },
+      7: { name: 'El Genio Emergente', riesgo: 'relajarte ante los primeros resultados.', entrada: 'tu segunda letra más baja', pregunta: '¿Qué comportamiento debo fortalecer antes de que se convierta en mi próximo límite?' }
+    };
+
+    const weeklyPlan = [
+      { title: 'SEMANA 1 · G — Generar valor', body: 'Conducta: antes de una entrega importante, define en una frase qué decisión, solución o avance debe facilitar; elimina lo que no aporta a eso.\nEvidencia: alguien pudo decidir, comprender o avanzar con menos fricción.\nPróxima repetición: ¿dónde más aplicarás la misma pregunta esta semana?' },
+      { title: 'SEMANA 2 · E — Escuchar para entender', body: 'Conducta: en una conversación donde sueles responder rápido, formula una segunda pregunta y verifica lo que entendiste antes de proponer.\nEvidencia: apareció información que cambió tu respuesta o tu interpretación del problema.\nPróxima repetición: ¿en qué conversación necesitas comprender antes de demostrar que sabes?' },
+      { title: 'SEMANA 3 · N — Nivel de involucramiento', body: 'Conducta: frente a un riesgo sin dueño que afecta el resultado, hazlo visible, propón un primer paso e involucra a quien corresponde, sin apropiarte de todo.\nEvidencia: el problema pasó de la observación a una conversación, una decisión o una acción.\nPróxima repetición: ¿qué límite respetarás para no convertirte en rescatista?' },
+      { title: 'SEMANA 4 · I — Intención en el detalle', body: 'Conducta: revisa tu entrega más importante desde el lugar de quien la usará, con las cuatro pasadas: orientación, decisión, fricción, confianza; elimina, no agregues.\nEvidencia: el receptor pudo comprender y actuar sin reconstruir el contexto.\nPróxima repetición: ¿qué fricción eliminarás primero en tu próxima entrega?' },
+      { title: 'SEMANA 5 · O — Obsesión por crecer', body: 'Conducta: practica 30 minutos una capacidad ligada a una brecha de valor, pide retroalimentación específica y aplícala en una situación real; no acumules cursos.\nEvidencia: hiciste algo que antes evitabas o no podías hacer.\nPróxima repetición: ¿qué corregirás y volverás a practicar antes de subir la dificultad?' },
+      { title: 'SEMANA 6 · S — Sostener la consistencia', body: 'Conducta: elige una responsabilidad que se deteriora con el cansancio; define tu máximo, estándar y mínimo, comunica riesgos a tiempo y, si fallas, recupera el patrón en 24 horas.\nEvidencia: otros pudieron anticipar cómo responderías aun en condiciones no ideales.\nPróxima repetición: ¿qué mínimo protegerás en tu próximo ciclo?' }
+    ];
+
+    let answers = loadJSON(STORAGE_KEY, {});
+    let planDone = loadJSON(PLAN_KEY, {});
+
+    function loadJSON(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key)) || fallback; }
+      catch { return fallback; }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(answers));
+    }
+
+    function savePlan() {
+      localStorage.setItem(PLAN_KEY, JSON.stringify(planDone));
+    }
+
+    function renderQuestions() {
+      const root = document.getElementById('questionContainer');
+      root.innerHTML = '';
+      let globalIndex = 0;
+
+      dimensions.forEach((dim, dimIndex) => {
+        const section = document.createElement('section');
+        section.className = 'dimension';
+        section.id = `dim-${dim.letter}`;
+        section.innerHTML = `
+          <div class="dimension-header">
+            <div class="letter">${dim.letter}</div>
+            <div><h3>${dim.letter} · ${dim.name}</h3><div class="small">${dim.plan}</div></div>
+            <div class="subtotal" id="subtotal-${dim.letter}">Subtotal: 0/20</div>
+          </div>
+          <div class="question-list"></div>
+        `;
+        const list = section.querySelector('.question-list');
+        dim.questions.forEach((question, questionIndex) => {
+          globalIndex += 1;
+          const key = `${dim.letter}${questionIndex + 1}`;
+          const q = document.createElement('article');
+          q.className = 'question';
+          const options = [1,2,3,4,5].map(value => `
+            <span>
+              <input type="radio" name="${key}" id="${key}-${value}" value="${value}" ${answers[key] === value ? 'checked' : ''}>
+              <label for="${key}-${value}" title="${value}">${value}</label>
+            </span>
+          `).join('');
+          q.innerHTML = `
+            <p><strong>${globalIndex}.</strong> ${question}</p>
+            <div class="scale" role="radiogroup" aria-label="Respuesta ${globalIndex}">${options}</div>
+            <div class="scale-help"><span>1 · Casi nunca</span><span>5 · Siempre o casi siempre</span></div>
+          `;
+          q.querySelectorAll('input').forEach(input => {
+            input.addEventListener('change', (event) => {
+              answers[key] = Number(event.target.value);
+              saveState();
+              updateAll();
+            });
+          });
+          list.appendChild(q);
+        });
+        root.appendChild(section);
+      });
+    }
+
+    function renderPlan() {
+      const root = document.getElementById('planGrid');
+      root.innerHTML = '';
+      weeklyPlan.forEach((week, index) => {
+        const key = `week-${index+1}`;
+        const card = document.createElement('article');
+        card.className = `week-card ${planDone[key] ? 'done' : ''}`;
+        card.innerHTML = `
+          <h3>${week.title}<input type="checkbox" aria-label="Marcar ${week.title} como listo" ${planDone[key] ? 'checked' : ''}></h3>
+          ${week.body.split('\n').map(line => {
+            const [label, ...rest] = line.split(':');
+            return rest.length ? `<p><strong>${label}:</strong>${rest.join(':')}</p>` : `<p>${line}</p>`;
+          }).join('')}
+        `;
+        const checkbox = card.querySelector('input');
+        checkbox.addEventListener('change', () => {
+          planDone[key] = checkbox.checked;
+          card.classList.toggle('done', checkbox.checked);
+          savePlan();
+          toast(checkbox.checked ? 'Semana marcada como lista.' : 'Semana desmarcada.');
+        });
+        root.appendChild(card);
+      });
+    }
+
+    function calculate() {
+      const answered = Object.values(answers).filter(v => Number.isFinite(v)).length;
+      const dimScores = dimensions.map(dim => {
+        const score = dim.questions.reduce((sum, _, idx) => sum + (Number(answers[`${dim.letter}${idx+1}`]) || 0), 0);
+        return { ...dim, score, avg: score / 4 };
+      });
+      const total = dimScores.reduce((sum, dim) => sum + dim.score, 0);
+      const complete = answered >= 24;
+      const level = complete ? getLevel(total) : thresholds[0];
+      const focusIndex = complete ? indexOfMin(dimScores.map(d => d.score)) : -1;
+      const strengthIndex = complete ? indexOfMax(dimScores.map(d => d.score)) : -1;
+      const profileIndex = complete ? getProfileIndex(dimScores, total) : 0;
+      return { answered, dimScores, total, complete, level, focusIndex, strengthIndex, profileIndex };
+    }
+
+    function getLevel(total) {
+      let level = thresholds[0];
+      thresholds.forEach(t => { if (total >= t.min) level = t; });
+      return level;
+    }
+
+    function indexOfMin(values) {
+      let min = Infinity, idx = 0;
+      values.forEach((value, i) => { if (value < min) { min = value; idx = i; } });
+      return idx;
+    }
+
+    function indexOfMax(values) {
+      let max = -Infinity, idx = 0;
+      values.forEach((value, i) => { if (value > max) { max = value; idx = i; } });
+      return idx;
+    }
+
+    function getProfileIndex(dimScores, total) {
+      const avgs = dimScores.map(d => d.avg);
+      const avgAll = avgs.reduce((a,b) => a+b, 0) / avgs.length;
+      const high = avgs.map(v => v - avgAll >= 0.4 ? 1 : 0);
+      const low = avgs.map(v => avgAll - v >= 0.4 ? 1 : 0);
+      const spread = Math.max(...avgs) - Math.min(...avgs);
+      // Excel logic: G=0, E=1, N=2, I=3, O=4, S=5.
+      if (high[2] && (low[5] || low[4])) return 6;
+      if (high[4] && high[3] && (low[1] || low[2])) return 5;
+      if (high[5] && low[0]) return 4;
+      if (high[0] && (low[1] || low[3])) return 1;
+      if (low[5] && spread >= 0.6) return 3;
+      if (spread < 0.6 && total >= 82) return 7;
+      return 2;
+    }
+
+    function updateAll() {
+      const state = calculate();
+      updateProgress(state);
+      updateSubtotals(state);
+      updateResult(state);
+      updateRadar(state);
+      updateBars(state);
+      updatePlanIntro(state);
+      updateEntryActions(state);
+      updatePrintReport(state);
+    }
+
+    function updateProgress({answered}) {
+      const pct = Math.round((answered / 24) * 100);
+      document.getElementById('answeredText').textContent = `${answered} de 24 respondidas`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('statusPill').textContent = `${answered}/24`;
+      document.getElementById('kpiAnswered').textContent = answered;
+    }
+
+    function updateSubtotals({dimScores}) {
+      dimScores.forEach(dim => {
+        const el = document.getElementById(`subtotal-${dim.letter}`);
+        if (el) el.textContent = `Subtotal: ${dim.score}/20`;
+      });
+    }
+
+    function updateResult(state) {
+      const { complete, total, level, dimScores, focusIndex, strengthIndex, profileIndex } = state;
+      document.getElementById('kpiScore').textContent = total;
+      document.getElementById('kpiLevel').textContent = complete ? level.num : '—';
+      document.getElementById('kpiLevelName').textContent = complete ? level.name : 'Completa';
+      document.getElementById('levelQuote').textContent = complete ? `“${level.phrase}”` : 'Completa las 24 respuestas para ver tu diagnóstico.';
+
+      const strength = complete ? dimScores[strengthIndex] : null;
+      const focus = complete ? dimScores[focusIndex] : null;
+      document.getElementById('strengthText').textContent = strength ? `${strength.letter} · ${strength.name}` : '—';
+      document.getElementById('focusText').textContent = focus ? `${focus.letter} · ${focus.name}` : '—';
+
+      const risk = complete ? riskTable[level.num] : null;
+      document.getElementById('riskText').textContent = risk ? risk.riesgo : 'Completa el diagnóstico para ver tu riesgo.';
+      document.getElementById('priorityText').textContent = risk ? risk.prioridad : 'Completa el diagnóstico para ver tu prioridad.';
+      document.getElementById('questionText').textContent = risk ? risk.pregunta : 'Completa el diagnóstico para ver tu pregunta.';
+
+      const profile = complete ? profiles[profileIndex] : null;
+      document.getElementById('profileName').textContent = profile ? profile.name : 'Completa el diagnóstico';
+      document.getElementById('profileBody').innerHTML = profile
+        ? `<strong>Riesgo:</strong> ${profile.riesgo}<br><br><strong>Punto de entrada:</strong> ${profile.entrada}<br><br>${profile.pregunta}`
+        : 'El libro invita a elegir el perfil que mejor te describa hoy: esto es una sugerencia automática a partir de tus seis promedios, no una etiqueta fija.';
+    }
+
+    function updateRadar({dimScores}) {
+      const svg = document.getElementById('radarSvg');
+      const center = 160;
+      const radius = 108;
+      const labelRadius = 136;
+      svg.innerHTML = '';
+
+      for (let ring = 1; ring <= 5; ring++) {
+        const r = radius * (ring / 5);
+        svg.appendChild(polyline(getPolygonPoints(dimScores.length, center, r), 'radar-grid'));
+      }
+
+      dimScores.forEach((dim, i) => {
+        const angle = angleFor(i, dimScores.length);
+        const axisEnd = point(center, center, radius, angle);
+        const axis = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        axis.setAttribute('x1', center); axis.setAttribute('y1', center);
+        axis.setAttribute('x2', axisEnd.x); axis.setAttribute('y2', axisEnd.y);
+        axis.setAttribute('class', 'radar-axis');
+        svg.appendChild(axis);
+
+        const labelPoint = point(center, center, labelRadius, angle);
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('x', labelPoint.x); label.setAttribute('y', labelPoint.y);
+        label.setAttribute('class', 'radar-label');
+        label.textContent = `${dim.letter} ${dim.avg ? dim.avg.toFixed(1) : '0.0'}`;
+        svg.appendChild(label);
+      });
+
+      const valuePoints = dimScores.map((dim, i) => {
+        const r = radius * Math.max(0, Math.min(1, dim.avg / 5));
+        return point(center, center, r, angleFor(i, dimScores.length));
+      });
+      const shape = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+      shape.setAttribute('points', valuePoints.map(p => `${p.x},${p.y}`).join(' '));
+      shape.setAttribute('class', 'radar-shape');
+      svg.appendChild(shape);
+
+      valuePoints.forEach(p => {
+        const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        dot.setAttribute('cx', p.x); dot.setAttribute('cy', p.y); dot.setAttribute('r', 5);
+        dot.setAttribute('class', 'radar-dot');
+        svg.appendChild(dot);
+      });
+    }
+
+    function polyline(points, className) {
+      const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+      poly.setAttribute('points', points.map(p => `${p.x},${p.y}`).join(' '));
+      poly.setAttribute('class', className);
+      return poly;
+    }
+
+    function getPolygonPoints(count, center, r) {
+      return Array.from({ length: count }, (_, i) => point(center, center, r, angleFor(i, count)));
+    }
+
+    function angleFor(index, count) {
+      return (-90 + (360 / count) * index) * Math.PI / 180;
+    }
+
+    function point(cx, cy, r, angle) {
+      return { x: +(cx + r * Math.cos(angle)).toFixed(2), y: +(cy + r * Math.sin(angle)).toFixed(2) };
+    }
+
+    function updateBars({dimScores}) {
+      const root = document.getElementById('bars');
+      root.innerHTML = '';
+      dimScores.forEach(dim => {
+        const row = document.createElement('div');
+        row.className = 'bar-row';
+        row.innerHTML = `
+          <strong>${dim.letter}</strong>
+          <div class="bar-rail"><div class="bar-fill" style="width:${Math.round((dim.score/20)*100)}%"></div></div>
+          <small>${dim.score}/20</small>
+        `;
+        root.appendChild(row);
+      });
+    }
+
+    function updatePlanIntro({complete, dimScores, focusIndex}) {
+      const el = document.getElementById('planIntro');
+      if (!complete) {
+        el.textContent = 'Completa el diagnóstico (24 respuestas) para personalizar tu plan.';
+        return;
+      }
+      const focus = dimScores[focusIndex];
+      el.textContent = `Tu letra más baja fue: ${focus.letter} · ${focus.name}. Recorre las seis semanas y pon ahí tu mayor atención.`;
+    }
+
+    function updateEntryActions({complete, dimScores, focusIndex}) {
+      const intro = document.getElementById('entryIntro');
+      const root = document.getElementById('entryActions');
+      root.innerHTML = '';
+      if (!complete) {
+        intro.textContent = 'Completa el diagnóstico para ver consejos para tu letra de entrada.';
+        return;
+      }
+      const focus = dimScores[focusIndex];
+      intro.textContent = `Tu letra de entrada es ${focus.letter} · ${focus.name}. Practica estas cuatro conductas, una por semana:`;
+      focus.actions.forEach((action, i) => {
+        const item = document.createElement('div');
+        item.className = 'action-item';
+        item.innerHTML = `<div class="action-num">${i+1}</div><div>${action}</div>`;
+        root.appendChild(item);
+      });
+    }
+
+    function buildReportText() {
+      const state = calculate();
+      const { complete, total, answered, level, dimScores, focusIndex, strengthIndex, profileIndex } = state;
+      const lines = [];
+      lines.push('SOMOS G.E.N.I.O.S. · Reporte de diagnóstico');
+      lines.push('');
+      lines.push(`Respondidas: ${answered}/24`);
+      lines.push(`Puntaje: ${total}/120`);
+      if (!complete) {
+        lines.push('Resultado: diagnóstico incompleto.');
+        return lines.join('\n');
+      }
+      const focus = dimScores[focusIndex];
+      const strength = dimScores[strengthIndex];
+      const risk = riskTable[level.num];
+      const profile = profiles[profileIndex];
+      lines.push(`Nivel: ${level.num} · ${level.name}`);
+      lines.push(`Frase: ${level.phrase}`);
+      lines.push('');
+      lines.push('Subtotales:');
+      dimScores.forEach(dim => lines.push(`- ${dim.letter} · ${dim.name}: ${dim.score}/20 · promedio ${dim.avg.toFixed(2)}`));
+      lines.push('');
+      lines.push(`Fortaleza: ${strength.letter} · ${strength.name}`);
+      lines.push(`Foco de entrada: ${focus.letter} · ${focus.name}`);
+      lines.push('');
+      lines.push(`Riesgo: ${risk.riesgo}`);
+      lines.push(`Prioridad: ${risk.prioridad}`);
+      lines.push(`Pregunta de avance: ${risk.pregunta}`);
+      lines.push('');
+      lines.push(`Perfil sugerido: ${profile.name}`);
+      lines.push(`Riesgo del perfil: ${profile.riesgo}`);
+      lines.push(`Punto de entrada del perfil: ${profile.entrada}`);
+      lines.push(`Pregunta clave del perfil: ${profile.pregunta}`);
+      lines.push('');
+      lines.push(`Letra de entrada: ${focus.letter} · ${focus.name}`);
+      focus.actions.forEach((action, i) => lines.push(`${i+1}. ${action}`));
+      return lines.join('\n');
+    }
+
+    function updatePrintReport(state) {
+      const report = document.getElementById('printReport');
+      const text = buildReportText();
+      report.innerHTML = `<h1>SOMOS G.E.N.I.O.S.</h1><pre style="white-space:pre-wrap; font-family:inherit; font-size:14px; line-height:1.55;">${escapeHTML(text)}</pre>`;
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
+    }
+
+    function resetAll() {
+      if (!confirm('¿Seguro que quieres reiniciar todas tus respuestas?')) return;
+      answers = {};
+      saveState();
+      document.querySelectorAll('#questionContainer input[type="radio"]').forEach(input => input.checked = false);
+      updateAll();
+      toast('Diagnóstico reiniciado.');
+    }
+
+    function toast(message) {
+      const el = document.getElementById('toast');
+      el.textContent = message;
+      el.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    async function copyReport() {
+      const text = buildReportText();
+      try {
+        await navigator.clipboard.writeText(text);
+        toast('Resumen copiado al portapapeles.');
+      } catch {
+        const area = document.createElement('textarea');
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        area.remove();
+        toast('Resumen copiado.');
+      }
+    }
+
+    function downloadReport() {
+      const blob = new Blob([buildReportText()], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'reporte-diagnostico-genios.txt';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast('Reporte descargado.');
+    }
+
+    function initEvents() {
+      document.getElementById('btnReset').addEventListener('click', resetAll);
+      document.getElementById('btnResetTop').addEventListener('click', resetAll);
+      document.getElementById('btnScrollResults').addEventListener('click', () => document.getElementById('resultado').scrollIntoView({ behavior: 'smooth' }));
+      document.getElementById('btnCopy').addEventListener('click', copyReport);
+      document.getElementById('btnDownload').addEventListener('click', downloadReport);
+      document.getElementById('btnPrint').addEventListener('click', () => window.print());
+    }
+
+    renderQuestions();
+    renderPlan();
+    initEvents();
+    updateAll();
+  </script>
+</body>
+</html>
